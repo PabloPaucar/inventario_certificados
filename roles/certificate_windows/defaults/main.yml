@@ -1,0 +1,25 @@
+---
+# --- Colectores habilitados ---
+windows_collect_iis: true
+windows_collect_httpsys: true
+
+# --- Limites de recoleccion ---
+# Maximo de certificados a reportar por servidor.
+# Con 300+ Windows en lanzamiento masivo, valores altos pueden impactar
+# el tamano del payload y el tiempo de serializacion JSON.
+windows_max_certificates: 5000
+
+# Timeout en segundos para la ejecucion del script PowerShell por WinRM.
+# En servidores con muchos certificados en el store, aumentar a 180.
+certificate_scan_timeout: 120
+
+# --- API de publicacion ---
+certificate_api_url: ""
+certificate_api_key: ""
+certificate_api_validate_certs: true
+certificate_publish_enabled: true
+certificate_schema_version: "1.2"
+
+# Tamano maximo del payload JSON en bytes antes de rechazar la publicacion.
+# 5 MB es suficiente para la mayoria de servidores; reducir si la API tiene limites menores.
+certificate_max_payload_bytes: 5242880

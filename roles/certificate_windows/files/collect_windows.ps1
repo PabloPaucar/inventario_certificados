@@ -147,15 +147,24 @@ function Add-HttpSysBinding {
 }
 
 # 1. Almacenes de certificados LocalMachine
+# FIX: try/catch granular por certificado para evitar que un cert corrupto
+#      detenga toda la recoleccion en el servidor.
 try {
     Get-ChildItem -Path 'Cert:\LocalMachine' -Recurse -ErrorAction SilentlyContinue |
         Where-Object {
             $_ -is [System.Security.Cryptography.X509Certificates.X509Certificate2]
         } |
         ForEach-Object {
-            Add-CertificateMetadata `
-                -Certificate $_ `
-                -StoreName (Split-Path -Path $_.PSParentPath -Leaf)
+            try {
+                Add-CertificateMetadata `
+                    -Certificate $_ `
+                    -StoreName (Split-Path -Path $_.PSParentPath -Leaf)
+            }
+            catch {
+                Add-CollectorError `
+                    -Collector 'WINDOWS_CERTIFICATE_STORE' `
+                    -Message ("Error procesando cert {0}: {1}" -f $_.PSPath, $_.Exception.Message)
+            }
         }
 }
 catch {
@@ -327,6 +336,18 @@ foreach ($Binding in $Bindings) {
 }
 
 # 5. Emitir un unico documento JSON por stdout
+# FIX: usar FQDN en lugar de NetBIOS ($env:COMPUTERNAME esta limitado a 15 chars)
+$Hostname = $env:COMPUTERNAME
+try {
+    $Fqdn = [System.Net.Dns]::GetHostEntry('').HostName
+    if (-not [string]::IsNullOrWhiteSpace($Fqdn)) {
+        $Hostname = $Fqdn
+    }
+}
+catch {
+    # fallback a COMPUTERNAME si DNS no resuelve
+}
+
 $Collectors = [System.Collections.Generic.List[string]]::new()
 $Collectors.Add('WINDOWS_CERTIFICATE_STORE')
 if ($CollectIis) { $Collectors.Add('IIS') }
@@ -335,7 +356,7 @@ if ($CollectHttpSys) { $Collectors.Add('HTTP_SYS') }
 $Result = [ordered]@{
     schema_version = '1.2'
     collected_at   = [DateTime]::UtcNow.ToString('o')
-    hostname       = $env:COMPUTERNAME
+    hostname       = $Hostname
     os             = 'Windows'
     collectors     = @($Collectors)
     metrics        = [ordered]@{
@@ -351,4 +372,8 @@ $Result = [ordered]@{
     errors       = @($CollectorErrors)
 }
 
+# FIX: emitir marcador explicito para que Ansible extraiga el JSON de forma
+#      segura aunque el servidor imprima logs/warnings previos por WinRM.
+Write-Output '###CERT_RESULT_BEGIN###'
 $Result | ConvertTo-Json -Depth 12 -Compress
+Write-Output '###CERT_RESULT_END###'

@@ -1,9 +1,13 @@
 ---
+# FIX: serial elevado de 5 a 20 para reducir el tiempo total de ejecucion
+#      en lanzamientos masivos (300-400 servidores). Las tareas son de solo
+#      lectura (read-only), por lo que no hay riesgo de condiciones de carrera.
+#      Ajustar segun la capacidad de concurrencia de la API central.
 - name: Inventario V1 Windows - IIS y HTTP.sys
   hosts: windows
   gather_facts: false
   strategy: free
-  serial: 5
+  serial: 20
   roles:
     - role: certificate_windows
     - role: certificate_publish
@@ -12,7 +16,7 @@
   hosts: linux
   gather_facts: false
   strategy: free
-  serial: 5
+  serial: 20
   roles:
     - role: certificate_linux_raw
     - role: certificate_publish
