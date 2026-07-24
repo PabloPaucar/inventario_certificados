@@ -10,14 +10,36 @@
   changed_when: false
   timeout: "{{ certificate_scan_timeout }}"
 
-- name: Validar salida del recolector Windows
+- name: Validar que el marcador de resultado este presente
   ansible.builtin.assert:
     that:
       - windows_scan.output is defined
       - windows_scan.output | length > 0
-    fail_msg: "El recolector Windows no devolvio un documento JSON."
+      - windows_scan.output | select('search', '###CERT_RESULT_BEGIN###') | list | length > 0
+    fail_msg: "El recolector Windows no emitio el marcador ###CERT_RESULT_BEGIN###."
+
+# FIX: extraer el JSON por marcador explicito en lugar de output[-1]
+#      para evitar capturar logs/warnings de WinRM en servidores con
+#      politicas de auditoria o scripts de login que generen output extra.
+- name: Extraer JSON entre marcadores
+  ansible.builtin.set_fact:
+    windows_raw_json: >-
+      {{
+        windows_scan.output
+        | join('\n')
+        | regex_search('###CERT_RESULT_BEGIN###\n(.+?)\n###CERT_RESULT_END###', '\\1')
+        | first
+      }}
+  changed_when: false
+
+- name: Validar salida del recolector Windows
+  ansible.builtin.assert:
+    that:
+      - windows_raw_json is defined
+      - windows_raw_json | trim | length > 0
+    fail_msg: "No se pudo extraer el documento JSON entre los marcadores del recolector Windows."
 
 - name: Convertir salida JSON de Windows
   ansible.builtin.set_fact:
-    certificate_inventory_result: "{{ windows_scan.output[-1] | from_json }}"
+    certificate_inventory_result: "{{ windows_raw_json | trim | from_json }}"
   changed_when: false

@@ -1,0 +1,40 @@
+---
+# --- Colectores habilitados ---
+linux_collect_apache: true
+linux_collect_nginx: true
+linux_collect_tomcat: true
+linux_collect_java_keystores: true
+
+# --- Rutas de busqueda ---
+# Raices donde buscar configuraciones de Apache/Nginx/Tomcat.
+linux_config_roots:
+  - /etc
+  - /opt
+  - /usr/local
+
+# Raices donde buscar Java Keystores (.jks, .p12, cacerts, etc.).
+linux_keystore_roots:
+  - /etc
+  - /opt
+  - /usr/local
+  - /var
+
+# --- Limites de recoleccion ---
+# Maximo de archivos a examinar antes de emitir FILE_LIMIT_REACHED.
+linux_max_files_examined: 20000
+
+# Maximo de resultados (certs + bindings + keystores) antes de emitir RESULT_LIMIT_REACHED.
+linux_max_results: 5000
+
+# Timeout en segundos para la ejecucion del script Bash via SSH raw.
+certificate_scan_timeout: 120
+
+# --- API de publicacion ---
+certificate_api_url: ""
+certificate_api_key: ""
+certificate_api_validate_certs: true
+certificate_publish_enabled: true
+certificate_schema_version: "1.2"
+
+# Tamano maximo del payload JSON en bytes antes de rechazar la publicacion.
+certificate_max_payload_bytes: 5242880
