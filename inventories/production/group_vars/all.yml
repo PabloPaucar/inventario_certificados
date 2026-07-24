@@ -1,0 +1,8 @@
+---
+certificate_schema_version: "1.2"
+certificate_scan_timeout: 600
+certificate_max_payload_bytes: 10485760
+certificate_publish_enabled: false
+certificate_api_url: "https://api-certs.banco.interno/api/v1/certs/ingest"
+certificate_api_validate_certs: true
+# certificate_api_key debe inyectarse desde una credencial de AAP o Ansible Vault.

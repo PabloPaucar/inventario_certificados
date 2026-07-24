@@ -1,0 +1,23 @@
+---
+- name: Ejecutar recolector Windows de solo lectura
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', role_path + '/files/collect_windows.ps1') }}"
+    parameters:
+      CollectIis: "{{ windows_collect_iis | bool }}"
+      CollectHttpSys: "{{ windows_collect_httpsys | bool }}"
+      MaxCertificates: "{{ windows_max_certificates | int }}"
+  register: windows_scan
+  changed_when: false
+  timeout: "{{ certificate_scan_timeout }}"
+
+- name: Validar salida del recolector Windows
+  ansible.builtin.assert:
+    that:
+      - windows_scan.output is defined
+      - windows_scan.output | length > 0
+    fail_msg: "El recolector Windows no devolvio un documento JSON."
+
+- name: Convertir salida JSON de Windows
+  ansible.builtin.set_fact:
+    certificate_inventory_result: "{{ windows_scan.output[-1] | from_json }}"
+  changed_when: false

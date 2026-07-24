@@ -1,0 +1,40 @@
+---
+- name: Validar contrato minimo del resultado
+  ansible.builtin.assert:
+    that:
+      - certificate_inventory_result is defined
+      - certificate_inventory_result.schema_version == certificate_schema_version
+      - certificate_inventory_result.hostname is defined
+      - certificate_inventory_result.os in ['Windows', 'Linux']
+      - certificate_inventory_result.certificates is defined
+      - certificate_inventory_result.bindings is defined
+      - certificate_inventory_result.keystores is defined
+      - certificate_inventory_result.findings is defined
+      - certificate_inventory_result.errors is defined
+    fail_msg: "El recolector no cumple el contrato JSON V1.2."
+
+- name: Validar limite del payload
+  ansible.builtin.assert:
+    that:
+      - (certificate_inventory_result | to_json | length) <= certificate_max_payload_bytes
+    fail_msg: "El resultado supera el limite de payload configurado."
+
+- name: Publicar inventario en la API central
+  ansible.builtin.uri:
+    url: "{{ certificate_api_url }}"
+    method: POST
+    headers:
+      X-API-Key: "{{ certificate_api_key }}"
+      Idempotency-Key: "{{ inventory_hostname }}-{{ certificate_inventory_result.collected_at }}"
+    body_format: json
+    body: "{{ certificate_inventory_result }}"
+    validate_certs: "{{ certificate_api_validate_certs }}"
+    status_code: [200, 201, 202, 204]
+    timeout: 60
+  delegate_to: localhost
+  register: certificate_api_result
+  retries: 3
+  delay: 5
+  until: certificate_api_result.status | default(0) in [200, 201, 202, 204]
+  no_log: true
+  when: certificate_publish_enabled | bool

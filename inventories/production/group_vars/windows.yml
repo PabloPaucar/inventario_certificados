@@ -1,0 +1,4 @@
+---
+windows_collect_iis: true
+windows_collect_httpsys: true
+windows_max_certificates: 5000

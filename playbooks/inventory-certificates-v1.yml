@@ -1,0 +1,18 @@
+---
+- name: Inventario V1 Windows - IIS y HTTP.sys
+  hosts: windows
+  gather_facts: false
+  strategy: free
+  serial: 5
+  roles:
+    - role: certificate_windows
+    - role: certificate_publish
+
+- name: Inventario V1 Linux - Apache, Nginx, Tomcat y Java Keystores
+  hosts: linux
+  gather_facts: false
+  strategy: free
+  serial: 5
+  roles:
+    - role: certificate_linux_raw
+    - role: certificate_publish

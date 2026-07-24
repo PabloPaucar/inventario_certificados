@@ -1,0 +1,24 @@
+---
+linux_collect_apache: true
+linux_collect_nginx: true
+linux_collect_tomcat: true
+linux_collect_java_keystores: true
+
+linux_config_roots:
+  - /etc/httpd
+  - /etc/apache2
+  - /usr/local/apache2/conf
+  - /etc/nginx
+  - /usr/local/nginx/conf
+  - /etc/tomcat
+  - /var/lib/tomcat
+  - /opt/tomcat
+
+linux_keystore_roots:
+  - /etc
+  - /opt
+  - /var/lib/tomcat
+  - /usr/local
+
+linux_max_files_examined: 20000
+linux_max_results: 5000

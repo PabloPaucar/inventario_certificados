@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://empresa.interno/schemas/certificate-inventory-v1.2.json",
+  "title": "Certificate Inventory Result V1.2",
+  "type": "object",
+  "required": [
+    "schema_version", "collected_at", "hostname", "os",
+    "certificates", "bindings", "keystores", "findings", "errors"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.2" },
+    "collected_at": { "type": "string" },
+    "hostname": { "type": "string", "minLength": 1 },
+    "os": { "enum": ["Windows", "Linux"] },
+    "collectors": { "type": "array", "items": { "type": "string" } },
+    "metrics": { "type": "object" },
+    "certificates": { "type": "array", "items": { "type": "object" } },
+    "bindings": { "type": "array", "items": { "type": "object" } },
+    "keystores": { "type": "array", "items": { "type": "object" } },
+    "findings": { "type": "array", "items": { "type": "object" } },
+    "errors": { "type": "array", "items": { "type": "object" } }
+  },
+  "additionalProperties": true
+}

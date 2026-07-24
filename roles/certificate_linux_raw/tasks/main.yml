@@ -1,0 +1,44 @@
+---
+- name: Codificar recolector Bash en el Execution Node
+  ansible.builtin.set_fact:
+    linux_collector_b64: >-
+      {{ lookup('ansible.builtin.file', role_path + '/files/collect_linux.sh') | b64encode }}
+  changed_when: false
+
+- name: Construir configuracion no secreta del recolector
+  ansible.builtin.set_fact:
+    linux_collector_config: |
+      APACHE={{ 'true' if (linux_collect_apache | bool) else 'false' }}
+      NGINX={{ 'true' if (linux_collect_nginx | bool) else 'false' }}
+      TOMCAT={{ 'true' if (linux_collect_tomcat | bool) else 'false' }}
+      JAVA={{ 'true' if (linux_collect_java_keystores | bool) else 'false' }}
+      MAX_FILES={{ linux_max_files_examined }}
+      MAX_RESULTS={{ linux_max_results }}
+      CONFIG_ROOTS={{ linux_config_roots | join(':') }}
+      KEYSTORE_ROOTS={{ linux_keystore_roots | join(':') }}
+  changed_when: false
+
+- name: Codificar configuracion del recolector
+  ansible.builtin.set_fact:
+    linux_collector_config_b64: "{{ linux_collector_config | b64encode }}"
+  changed_when: false
+
+- name: Ejecutar Bash por SSH sin Python remoto ni archivo persistente
+  ansible.builtin.raw: >-
+    CERT_INV_CONFIG_B64='{{ linux_collector_config_b64 }}'
+    bash -c "printf '%s' '{{ linux_collector_b64 }}' | base64 -d | bash"
+  register: linux_scan
+  changed_when: false
+  timeout: "{{ certificate_scan_timeout }}"
+
+- name: Validar salida Linux
+  ansible.builtin.assert:
+    that:
+      - linux_scan.stdout is defined
+      - linux_scan.stdout | trim | length > 0
+    fail_msg: "El recolector Linux no devolvio un documento JSON."
+
+- name: Convertir salida JSON de Linux
+  ansible.builtin.set_fact:
+    certificate_inventory_result: "{{ linux_scan.stdout | trim | from_json }}"
+  changed_when: false
